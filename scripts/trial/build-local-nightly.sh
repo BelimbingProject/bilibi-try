@@ -57,7 +57,8 @@ if [[ $mode == warm ]]; then
     scripts/builder.sh python3 scripts/recipe.py record-candidate
     scripts/builder.sh bash -ec '
         cd "$BILIBI_SOURCE_DIR/platform"
-        cargo fetch --locked --target x86_64-unknown-linux-gnu
+        # No --target: an offline build also resolves crates that only other targets use (bumpalo).
+        cargo fetch --locked
         npm ci --prefix apps/base/ui/assets --no-audit --no-fund --ignore-scripts
     '
     exit 0

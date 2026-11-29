@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Package checked bytes in the existing Bilibi upload format."""
 import argparse
+from datetime import datetime, timezone
 import gzip
 import io
 import json
@@ -52,7 +53,13 @@ def main():
     parser.add_argument('--tag', required=True)
     parser.add_argument('--repository', required=True)
     parser.add_argument('--output-dir', type=Path, default=recipe.ROOT / 'dist')
+    # Wall-clock UTC time of this packaging step. verify-package repeats a package with the same value.
+    parser.add_argument('--built-at', help='ISO 8601 UTC time such as 2026-11-29T22:00:00Z (default: now)')
     args = parser.parse_args()
+    if args.built_at is None:
+        args.built_at = datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+    elif not re.fullmatch(r'\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z', args.built_at):
+        parser.error('Use --built-at as YYYY-MM-DDTHH:MM:SSZ in UTC')
     if not re.fullmatch(r'(?:setup-v\d+\.\d+\.\d+(?:-test)?|nightly-\d{4}-\d{2}-\d{2})', args.tag):
         parser.error('Tag must be setup-vX.Y.Z, setup-vX.Y.Z-test or nightly-YYYY-MM-DD')
     if not re.fullmatch(r'[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+', args.repository):
@@ -82,7 +89,7 @@ def main():
                 recipe.run('git', 'for-each-ref', '--format=%(creatordate:short)',
                            f'refs/tags/{args.tag}', cwd=recipe.ROOT, capture=True).strip())
     setup = {'repository': args.repository, 'commit': commit, 'tag': args.tag, 'sources': sources,
-             'released': released}
+             'released': released, 'built_at': args.built_at}
     metadata = {
         'format': 1, 'setup': setup, 'toolchain': toolchain, 'builder': builder,
         'platform': {'version': record['platform_version'], 'commit': record['platform'], 'release': record.get('platform_tag')},
