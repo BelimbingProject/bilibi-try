@@ -11,7 +11,8 @@ workflow=$repository/.github/workflows/release.yml
 target=x86_64-unknown-linux-gnu
 mode=${1:-build}
 [[ $# -le 1 && ( $mode == build || $mode == warm ) ]] || { echo 'Usage: build-local-nightly.sh [build|warm]' >&2; exit 2; }
-tag=nightly-$(TZ=Asia/Kuala_Lumpur date +%F)
+tag=${BILIBI_TRIAL_TAG:-nightly-$(TZ=Asia/Kuala_Lumpur date +%F)}
+[[ $tag =~ ^nightly-[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || { echo 'BILIBI_TRIAL_TAG must be nightly-YYYY-MM-DD' >&2; exit 2; }
 pg_image=postgres:18.0-bookworm@sha256:3f55f8895c4ed50603e2fbdfc72fffeeaba3173321fee5cb825bbbeb30d9d854
 install -d -m 0700 "$state" "$state/ready"
 exec 9>"$state/build.lock"

@@ -3,7 +3,8 @@
 set -euo pipefail
 umask 077
 [[ $EUID == 0 ]] || { echo 'Run on the trial host as root' >&2; exit 1; }
-tag=nightly-$(TZ=Asia/Kuala_Lumpur date +%F)
+tag=${BILIBI_TRIAL_TAG:-nightly-$(TZ=Asia/Kuala_Lumpur date +%F)}
+[[ $tag =~ ^nightly-[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || { echo 'BILIBI_TRIAL_TAG must be nightly-YYYY-MM-DD' >&2; exit 2; }
 ready=/home/kiat/.local/state/bilibi-try-build/ready/$tag
 [[ -d $ready ]] || { echo "No completed local build for $tag yet"; exit 0; }
 vm=(ssh -T -i /var/lib/bilibi-try-vm/admin-key -o BatchMode=yes
