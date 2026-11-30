@@ -1,0 +1,7 @@
+[Unit]
+Description=Check Bilibi Try sources for new commits every hour
+[Timer]
+OnCalendar=hourly
+Persistent=true
+[Install]
+WantedBy=timers.target

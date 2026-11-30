@@ -19,6 +19,8 @@ Merge the checked setup record to `main`. An organization owner can then cut a `
 
 The nightly is started daily at 06:00 Kuala Lumpur time by a dispatch from the operator's machine. The release workflow records the current `main` commits of the Platform and the Domains in `setup.toml`, then builds an immutable `nightly-YYYY-MM-DD` prerelease with the same asset provenance. It keeps seven published nightlies. The prerelease does not change the latest official release. Run the workflow manually on the default branch to prepare a nightly; if a tagged build needs retrying, dispatch the workflow on that tag. A date can be published only once.
 
+The trial site at try.bilibi.app does not wait for the published nightly: Omar checks the sources every hour and builds, signs and installs a `nightly-YYYY-MM-DD-HHMM` from its local mirrors whenever the Platform or a Domain has new commits ([keeping the trial site current](docs/guides/installing.md#keeping-the-trial-site-current)).
+
 Follow the [public server setup steps](docs/guides/installing.md#first-install-on-a-public-trial-server) to verify the published tools and install the released binaries. Tenant and account data are entered on the installed server.
 
 ## Set up trial companies
