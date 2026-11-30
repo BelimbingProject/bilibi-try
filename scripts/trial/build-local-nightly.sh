@@ -113,9 +113,9 @@ for asset in "bilibi-$tag-$target.tar.gz:setup:$target" "bilibi-server-tools.tar
         --tag "$tag" --kind "$kind" --target "$arch" --output "dist/$name.proof.json"
 done
 # What this build is made of, for the daily update check (not delivered).
-python3 scripts/trial/source-state.py . --setup-commit "$setup_commit" >"$job/sources"
+# Not "$job/sources": that is BILIBI_SOURCE_DIR, the build's source checkouts.
+python3 scripts/trial/source-state.py . --setup-commit "$setup_commit" >dist/sources
 mv -T dist "$state/ready/$tag"
-mv "$job/sources" "$state/ready/$tag/sources"
 echo "Built, checked and signed $tag"
 # Keep the newest three builds; older ones are installed or superseded.
 find "$state/ready" -mindepth 1 -maxdepth 1 -type d -name 'nightly-*' -printf '%f\n' | sort | head -n -3 |

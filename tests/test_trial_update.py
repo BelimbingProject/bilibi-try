@@ -160,6 +160,15 @@ class TagIsNowTest(unittest.TestCase):
         self.assertNotIn('Usage', past.stderr)
 
 
+class BuildRecordTest(unittest.TestCase):
+    def test_the_build_records_its_sources_inside_the_ready_folder(self):
+        build = (TRIAL / 'build-local-nightly.sh').read_text()
+        self.assertIn('export BILIBI_SOURCE_DIR=$job/sources', build)
+        # The record must not collide with the source checkouts folder.
+        self.assertRegex(build, r'source-state\.py \. --setup-commit "\$setup_commit" >dist/sources\n')
+        self.assertLess(build.index('>dist/sources'), build.index('mv -T dist "$state/ready/$tag"'))
+
+
 class SourceStateTest(unittest.TestCase):
     def git(self, *args, cwd):
         return subprocess.run(['git', *args], cwd=cwd, check=True, text=True, capture_output=True,
