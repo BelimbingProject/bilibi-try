@@ -1,7 +1,8 @@
 [Unit]
-Description=Check Bilibi Try sources for new commits every hour
+Description=Update the Bilibi trial daily at 06:00 Kuala Lumpur time when its sources changed
 [Timer]
-OnCalendar=hourly
+OnCalendar=*-*-* 06:00:00 Asia/Kuala_Lumpur
 Persistent=true
+AccuracySec=1s
 [Install]
 WantedBy=timers.target

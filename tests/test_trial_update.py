@@ -1,4 +1,4 @@
-"""Proof of the hourly trial update: build only when sources changed, and refuse tags not dated now.
+"""Proof of the daily trial update: build only when sources changed, and refuse tags not dated now.
 
 The driver runs in a disposable tree beside fake mirror, build and delivery
 commands, so each decision is exercised end to end. The tag checks run the
@@ -83,32 +83,28 @@ class UpdateDriverTest(unittest.TestCase):
         self.assertEqual(calls, ['build', 'warm', 'build', 'build', 'deliver'])
         self.assertEqual((self.state / 'installed').read_text().splitlines()[0], 'nightly-2026-11-30-0002')
 
-    def test_a_failed_build_alerts_once_and_waits_for_new_commits_or_the_next_day(self):
+    def test_an_earlier_build_of_the_same_day_does_not_stop_the_update(self):
+        self.run_driver()
+        self.set_sources('platform b\n')
+        result, calls = self.run_driver()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(calls, ['build', 'warm', 'build', 'build', 'deliver'])
+        self.assertEqual((self.state / 'installed').read_text(), 'nightly-2026-11-30-0002\nplatform b\n')
+
+    def test_a_failed_build_alerts_and_the_next_run_tries_again(self):
         result, calls = self.run_driver(FAIL_BUILD='1')
         self.assertEqual(result.returncode, 1)
         self.assertNotIn('deliver', calls)
         self.assertFalse((self.state / 'installed').exists())
-
-        result, calls = self.run_driver(FAIL_BUILD='1')
-        self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertEqual(calls, [])
-
-        self.set_sources('platform b\n')
         result, calls = self.run_driver()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('deliver', calls)
-        self.assertFalse((self.state / 'failed').exists())
 
-    def test_a_failed_delivery_reuses_the_ready_build_on_the_next_day(self):
+    def test_a_failed_delivery_reuses_the_ready_build_next_time(self):
         result, calls = self.run_driver(FAIL_DELIVER='1')
         # The trial host's own unit alerts on a failed delivery; this one stays quiet.
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertFalse((self.state / 'installed').exists())
-        result, calls = self.run_driver()
-        self.assertEqual(calls, [])
-
-        failed = self.state / 'failed'
-        failed.write_text('2000-01-01\n' + failed.read_text().split('\n', 1)[1])
         result, calls = self.run_driver()
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertEqual(calls, ['deliver'])

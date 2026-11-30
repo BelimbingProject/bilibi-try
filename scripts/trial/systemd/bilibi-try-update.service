@@ -1,5 +1,5 @@
 [Unit]
-Description=Check Bilibi Try sources for new commits and update the trial site when they changed
+Description=Build and install the Bilibi trial nightly when its sources have new commits
 OnFailure=bilibi-try-update-alert.service
 [Service]
 Type=oneshot

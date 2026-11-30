@@ -8,7 +8,7 @@
         what a build took: the given commit and the commits its prepared
         setup.toml pins
 
-Both forms print the same lines, so the hourly check compares the two
+Both forms print the same lines, so the daily update compares the two
 outputs as text: equal means nothing changed since that build.
 """
 import argparse

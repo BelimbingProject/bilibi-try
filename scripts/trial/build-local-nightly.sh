@@ -112,7 +112,7 @@ for asset in "bilibi-$tag-$target.tar.gz:setup:$target" "bilibi-server-tools.tar
         --repository "$repository" --repository-id 1462459642 --workflow "$workflow" \
         --tag "$tag" --kind "$kind" --target "$arch" --output "dist/$name.proof.json"
 done
-# What this build is made of, for the hourly check (not delivered).
+# What this build is made of, for the daily update check (not delivered).
 python3 scripts/trial/source-state.py . --setup-commit "$setup_commit" >"$job/sources"
 mv -T dist "$state/ready/$tag"
 mv "$job/sources" "$state/ready/$tag/sources"
