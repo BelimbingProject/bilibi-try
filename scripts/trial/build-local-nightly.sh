@@ -1,4 +1,12 @@
 #!/usr/bin/env bash
+# Build, check and sign one trial nightly from Omar's local mirrors.
+#
+#   build-local-nightly.sh [build|warm]
+#
+# The tag is nightly-YYYY-MM-DD-HHMM in Kuala Lumpur time, taken when the
+# build starts, so several builds a day each get their own tag. A tag must
+# name the current minute: one dated ahead of real time would make the next
+# real build look already done (the 2026-11-30 skip).
 # No upstream traffic: all Git uses file transport and all containers use an internal network.
 set -Eeuo pipefail
 umask 077
@@ -11,8 +19,18 @@ workflow=$repository/.github/workflows/release.yml
 target=x86_64-unknown-linux-gnu
 mode=${1:-build}
 [[ $# -le 1 && ( $mode == build || $mode == warm ) ]] || { echo 'Usage: build-local-nightly.sh [build|warm]' >&2; exit 2; }
-tag=${BILIBI_TRIAL_TAG:-nightly-$(TZ=Asia/Kuala_Lumpur date +%F)}
-[[ $tag =~ ^nightly-[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || { echo 'BILIBI_TRIAL_TAG must be nightly-YYYY-MM-DD' >&2; exit 2; }
+tag=${BILIBI_TRIAL_TAG:-nightly-$(TZ=Asia/Kuala_Lumpur date +%F-%H%M)}
+if [[ $mode == build ]]; then
+    [[ $tag =~ ^nightly-[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]{4}$ ]] ||
+        { echo 'BILIBI_TRIAL_TAG must be nightly-YYYY-MM-DD-HHMM' >&2; exit 2; }
+    # The tag's minute must be now (five minutes' grace for a hand-given tag), never ahead.
+    t=${tag#nightly-}
+    tag_time=$(TZ=Asia/Kuala_Lumpur date -d "${t:0:10} ${t:11:2}:${t:13:2}" +%s 2>/dev/null) ||
+        { echo "$tag is not a real date and time" >&2; exit 2; }
+    now=$(date +%s)
+    (( tag_time <= now && now - tag_time < 300 )) ||
+        { echo "$tag is not the current Kuala Lumpur time; refusing it" >&2; exit 2; }
+fi
 pg_image=postgres:18.0-bookworm@sha256:3f55f8895c4ed50603e2fbdfc72fffeeaba3173321fee5cb825bbbeb30d9d854
 install -d -m 0700 "$state" "$state/ready"
 exec 9>"$state/build.lock"
@@ -40,8 +58,9 @@ export GIT_ALLOW_PROTOCOL=file GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
 local_url=$(python3 -c 'from pathlib import Path; import sys; print(Path(sys.argv[1]).resolve().as_uri()+"/")' "$mirrors")
 export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0="url.$local_url.insteadOf" GIT_CONFIG_VALUE_0=https://github.com/BelimbingProject/
 # The deployed, reviewed build scripts are the trusted checkout; update them explicitly.
+setup_commit=$(git -C "$root" rev-parse HEAD)
 git clone --quiet --no-local --no-tags "$root" "$job/setup"
-git -C "$job/setup" checkout --quiet --detach "$(git -C "$root" rev-parse HEAD)"
+git -C "$job/setup" checkout --quiet --detach "$setup_commit"
 cd "$job/setup"
 python3 -m unittest discover -s tests
 export BILIBI_BUILD_DIR=${BILIBI_BUILD_DIR:-$state/cache}
@@ -93,5 +112,11 @@ for asset in "bilibi-$tag-$target.tar.gz:setup:$target" "bilibi-server-tools.tar
         --repository "$repository" --repository-id 1462459642 --workflow "$workflow" \
         --tag "$tag" --kind "$kind" --target "$arch" --output "dist/$name.proof.json"
 done
+# What this build is made of, for the daily update check (not delivered).
+# Not "$job/sources": that is BILIBI_SOURCE_DIR, the build's source checkouts.
+python3 scripts/trial/source-state.py . --setup-commit "$setup_commit" >dist/sources
 mv -T dist "$state/ready/$tag"
 echo "Built, checked and signed $tag"
+# Keep the newest three builds; older ones are installed or superseded.
+find "$state/ready" -mindepth 1 -maxdepth 1 -type d -name 'nightly-*' -printf '%f\n' | sort | head -n -3 |
+    while read -r old; do rm -rf -- "${state:?}/ready/$old"; done

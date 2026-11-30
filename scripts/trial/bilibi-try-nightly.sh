@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Install one nightly release of this trial on the trial server.
 #
-#   bilibi-try-nightly.sh nightly-YYYY-MM-DD
+#   bilibi-try-nightly.sh nightly-YYYY-MM-DD-HHMM    (BILIBI_TRIAL_LOCAL_ONLY=1, built on Omar)
+#   bilibi-try-nightly.sh nightly-YYYY-MM-DD         (a published GitHub nightly)
 #
 # Runs as root from bilibi-try-nightly.service on the trial server. The
 # omar-side host script chooses the tag and calls this; it never picks a
@@ -40,7 +41,21 @@ log() { printf '%s\n' "$*" >&2; }
 die() { log "$*"; exit 1; }
 
 tag=${1:-}
-[[ $tag =~ ^nightly-[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || die 'Usage: bilibi-try-nightly.sh nightly-YYYY-MM-DD'
+local_mode=${BILIBI_TRIAL_LOCAL_ONLY:-0}
+# A local build is tagged with its Kuala Lumpur build minute, so a day can
+# have several; a published GitHub nightly carries only its date.
+if [[ $local_mode == 1 ]]; then
+    [[ $tag =~ ^nightly-[0-9]{4}-[0-9]{2}-[0-9]{2}-[0-9]{4}$ ]] || die 'Usage: bilibi-try-nightly.sh nightly-YYYY-MM-DD-HHMM'
+    t=${tag#nightly-}
+    tag_time=$(TZ=Asia/Kuala_Lumpur date -d "${t:0:10} ${t:11:2}:${t:13:2}" +%s 2>/dev/null) || die "$tag is not a real date and time"
+elif [[ $local_mode == 0 ]]; then
+    [[ $tag =~ ^nightly-[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || die 'Usage: bilibi-try-nightly.sh nightly-YYYY-MM-DD'
+    tag_time=$(TZ=Asia/Kuala_Lumpur date -d "${tag#nightly-}" +%s 2>/dev/null) || die "$tag is not a real date"
+else
+    die 'BILIBI_TRIAL_LOCAL_ONLY must be 0 or 1'
+fi
+# A tag dated ahead of real time is refused before anything changes.
+(( tag_time <= $(date +%s) )) || die "$tag is dated ahead of the current Kuala Lumpur time; nothing was changed"
 
 install -d -m 0700 "$state" "$state/downloads" "$state/tools"
 install -d -m 0700 -o postgres -g postgres "$backups"
@@ -174,7 +189,6 @@ fi
 # ---------------------------------------------------------------- download
 archive="$state/downloads/bilibi-$tag-x86_64-unknown-linux-gnu.tar.gz"
 tools_archive="$state/downloads/server-tools-$tag.tar.gz"
-local_mode=${BILIBI_TRIAL_LOCAL_ONLY:-0}
 release_flags=()
 if [[ $local_mode == 1 ]]; then
     inbox="$state/inbox/$tag"

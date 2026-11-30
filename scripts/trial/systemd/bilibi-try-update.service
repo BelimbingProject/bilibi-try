@@ -1,0 +1,8 @@
+[Unit]
+Description=Build and install the Bilibi trial nightly when its sources have new commits
+OnFailure=bilibi-try-update-alert.service
+[Service]
+Type=oneshot
+# Warm-up, an offline build and the delivery together stay well under this.
+TimeoutStartSec=6h
+ExecStart=%h/repo/BelimbingProject/try-local-build/scripts/trial/update-local-nightly.sh

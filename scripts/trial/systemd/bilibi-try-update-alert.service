@@ -1,0 +1,6 @@
+[Unit]
+Description=Alert when the Bilibi trial nightly build fails
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/logger -p daemon.crit -t bilibi-try-update "Trial nightly build failed; check journalctl --user -u bilibi-try-update.service"
+ExecStart=/usr/bin/notify-send --urgency=critical --expire-time=0 "Bilibi trial nightly build failed" "Check journalctl --user -u bilibi-try-update.service on omar."

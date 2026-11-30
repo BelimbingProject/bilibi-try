@@ -31,6 +31,28 @@ The public verifier also accepts `nightly-YYYY-MM-DD` for this trial repository 
 
 When `BILIBI_TRIAL_LOCAL_ONLY=1`, the updater makes no GitHub download. It installs a nightly built offline from local mirrors by `scripts/trial/build-local-nightly.sh`, delivered to the host inbox by `scripts/trial/deliver-local-nightly.sh`, and verifies it against an operator-signed proof and the trial operator trust policy instead of the public provenance check.
 
+### Keeping the trial site current
+
+Every day at 06:00 Kuala Lumpur time the trial site gets a new build when the Platform or any Domain in `setup.toml` has commits the installed build does not contain. When nothing changed it does nothing.
+
+- **The daily run** is `bilibi-try-update.timer` (an operator user unit on Omar). It runs `scripts/trial/update-local-nightly.sh` from the deployed checkout `~/repo/BelimbingProject/try-local-build`. The script refreshes the mirrors, then compares the commits a build would take now (`scripts/trial/source-state.py`) with the ones the installed build was made of. It compares commits, never tag names, so an earlier build of the same day cannot stop it.
+- **When they differ** it warms the dependencies, builds and signs a nightly, and starts `bilibi-try-nightly.service`, which delivers the newest ready build. Before it changes anything, the trial VM's updater backs up the database, and it rolls back on failure. It never resets the data.
+- **Update at once:** `systemctl --user start bilibi-try-update.service` runs the same check right away.
+- **Tags** are `nightly-YYYY-MM-DD-HHMM`, the Kuala Lumpur minute the build started, so a day can have several builds. The build, the delivery and the VM updater all refuse a tag dated ahead of real time, and the build takes only the current minute. A local install refuses an untimed tag. This needs a Platform whose release trust accepts timed nightly tags (BelimbingProject/bilibi#992).
+- **Failures** raise the daily alert. A failed build alerts through `bilibi-try-update-alert.service`, a failed install through the trial host's `bilibi-try-nightly-alert.service`. The next run tries again.
+- **State** lives in `~/.local/state/bilibi-try-build`. `ready/<tag>` holds the newest three builds, each with its `sources`. `installed` holds the tag now on the site and its sources.
+
+Install or update it on Omar after a change here is merged:
+
+```sh
+git -C ~/repo/BelimbingProject/try-local-build pull --ff-only
+cp ~/repo/BelimbingProject/try-local-build/scripts/trial/systemd/bilibi-try-update{.service,.timer,-alert.service} ~/.config/systemd/user/
+systemctl --user daemon-reload && systemctl --user enable --now bilibi-try-update.timer
+sudo install -m 0755 ~/repo/BelimbingProject/try-local-build/scripts/trial/deliver-local-nightly.sh /usr/local/sbin/bilibi-try-deliver-local-nightly
+```
+
+Copy `scripts/trial/bilibi-try-nightly.sh` to the VM's `/usr/local/sbin/bilibi-try-nightly`, and the Platform's `scripts/lib/release-proof.py` to its `/usr/local/lib/bilibi-try-nightly/release-proof.py`. The daily unit replaces the 05:00 mirror refresh, the old 06:00 build unit and the 08:00 `bilibi-try-nightly.timer`; keep those disabled.
+
 ## Install a release
 
 Set the Software page's **GitHub repository** setting to your own application repository, for example `your-company/my-bilibi`. The server reads its releases from that repository.

@@ -60,8 +60,9 @@ def main():
         args.built_at = datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
     elif not re.fullmatch(r'\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z', args.built_at):
         parser.error('Use --built-at as YYYY-MM-DDTHH:MM:SSZ in UTC')
-    if not re.fullmatch(r'(?:setup-v\d+\.\d+\.\d+(?:-test)?|nightly-\d{4}-\d{2}-\d{2})', args.tag):
-        parser.error('Tag must be setup-vX.Y.Z, setup-vX.Y.Z-test or nightly-YYYY-MM-DD')
+    # A nightly built on Omar carries its build time (-HHMM) so a day can have several.
+    if not re.fullmatch(r'(?:setup-v\d+\.\d+\.\d+(?:-test)?|nightly-\d{4}-\d{2}-\d{2}(?:-\d{4})?)', args.tag):
+        parser.error('Tag must be setup-vX.Y.Z, setup-vX.Y.Z-test, nightly-YYYY-MM-DD or nightly-YYYY-MM-DD-HHMM')
     if not re.fullmatch(r'[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+', args.repository):
         parser.error('Repository must be owner/name')
     if recipe.run('git', 'status', '--porcelain', cwd=recipe.ROOT, capture=True).strip():
@@ -85,7 +86,7 @@ def main():
         raise ValueError('The setup tag must name the checked-out recipe commit')
     epoch = int(recipe.run('git', 'show', '-s', '--format=%ct', 'HEAD', cwd=recipe.ROOT, capture=True))
     sources, _ = recipe.recipe()
-    released = (args.tag.removeprefix('nightly-') if args.tag.startswith('nightly-') else
+    released = (args.tag.removeprefix('nightly-')[:10] if args.tag.startswith('nightly-') else
                 recipe.run('git', 'for-each-ref', '--format=%(creatordate:short)',
                            f'refs/tags/{args.tag}', cwd=recipe.ROOT, capture=True).strip())
     setup = {'repository': args.repository, 'commit': commit, 'tag': args.tag, 'sources': sources,

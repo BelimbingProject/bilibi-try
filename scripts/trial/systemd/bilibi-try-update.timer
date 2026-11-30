@@ -1,0 +1,8 @@
+[Unit]
+Description=Update the Bilibi trial daily at 06:00 Kuala Lumpur time when its sources changed
+[Timer]
+OnCalendar=*-*-* 06:00:00 Asia/Kuala_Lumpur
+Persistent=true
+AccuracySec=1s
+[Install]
+WantedBy=timers.target
