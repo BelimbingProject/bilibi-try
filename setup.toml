@@ -3,34 +3,34 @@ targets = ["x86_64-unknown-linux-gnu"]
 
 [platform]
 url = "https://github.com/BelimbingProject/bilibi.git"
-commit = "d748bd49ca17b8ee83ff01abaf3cc14c3e86ca3a"
+commit = "99080113b1633c24d13b200419a13368ae04bc56"
 
 [[domains]]
 id = "commerce"
 url = "https://github.com/BelimbingProject/bilibi-dom-commerce.git"
-commit = "391f2d545929f2bef57318987dcb21045df8386b"
+commit = "24e7266407608caaa83b2e61e763c669572dd317"
 
 [[domains]]
 id = "factory"
 url = "https://github.com/BelimbingProject/bilibi-dom-factory.git"
-commit = "49b3bc58dab5380de39932509c4feaa2685455af"
+commit = "b9e1720dc2866590cc04a8a3c45a313324ef0850"
 
 [[domains]]
 id = "finance"
 url = "https://github.com/BelimbingProject/bilibi-dom-finance.git"
-commit = "0e28a484bfcacd0196279a82cebbd6c1146c3d70"
+commit = "48460d98c741217d876d4830be71867d9cf1e5ac"
 
 [[domains]]
 id = "people"
 url = "https://github.com/BelimbingProject/bilibi-dom-people.git"
-commit = "b376e2c960d0951779aa3742abaf311fc7ca088d"
+commit = "ab4f2a0d9712071110fdf05c63bba65a033ee252"
 
 [[domains]]
 id = "people_connector"
 url = "https://github.com/BelimbingProject/bilibi-dom-people-connector.git"
-commit = "a00261a3aa48160d3b130cf8748af83dba30b454"
+commit = "4aa2c7f58e2e3832f4835c7ffd2cbeed7784a7b8"
 
 [[domains]]
 id = "supply_chain"
 url = "https://github.com/BelimbingProject/bilibi-dom-supply-chain.git"
-commit = "bdb14fdcd049a34f08be15dc46b7407489d08bfe"
+commit = "ed45e0299ca5fe1f673c95487d17f804f48ef369"
