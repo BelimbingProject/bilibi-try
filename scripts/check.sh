@@ -44,7 +44,13 @@ target=x86_64-unknown-linux-gnu
 python3 "$root/scripts/recipe.py" restore
 cd "${BILIBI_SOURCE_DIR:-$root/sources}/platform"
 npm ci --prefix apps/base/ui/assets --no-audit --no-fund
-./scripts/build-assets.sh --check
+# Keep the CSS parity gate and pass its exact output to Cargo.
+unset BILIBI_DEV_CSS
+css_dir="$CARGO_TARGET_DIR/bilibi-assets"
+mkdir -p "$css_dir"
+css="$(cd "$css_dir" && pwd -P)/app.css"
+./scripts/build-assets.sh --check --output "$css"
+export BILIBI_DEV_CSS="$css"
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets --target "$target" --locked -- -D warnings
 cargo build --workspace --release --target "$target" --locked
