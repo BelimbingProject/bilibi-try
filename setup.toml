@@ -3,7 +3,7 @@ targets = ["x86_64-unknown-linux-gnu"]
 
 [platform]
 url = "https://github.com/BelimbingProject/bilibi.git"
-commit = "99080113b1633c24d13b200419a13368ae04bc56"
+commit = "72057a4554538949bef021c8be491e450f1122ef"
 
 [[domains]]
 id = "commerce"
