@@ -69,7 +69,8 @@ measure() {
         rustc --version
         cargo --version
         printf "builder_jobs=%s incremental=%s strip=%s\n" "${CARGO_BUILD_JOBS:-unset}" "${CARGO_INCREMENTAL:-unset}" "${CARGO_PROFILE_RELEASE_STRIP:-unset}"
-        export CARGO_LOG=cargo::core::compiler::fingerprint=info
+        # Cargo 1.99 moved this module out of core; retain the older selector too.
+        export CARGO_LOG=cargo::compiler::fingerprint=info,cargo::core::compiler::fingerprint=info
         TIMEFORMAT="elapsed_s=%R cpu_user_s=%U cpu_system_s=%S"
         status=0
         time cargo build --workspace --release --target x86_64-unknown-linux-gnu --locked --timings || status=$?
