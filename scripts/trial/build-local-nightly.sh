@@ -62,7 +62,11 @@ setup_commit=$(git -C "$root" rev-parse HEAD)
 git clone --quiet --no-local --no-tags "$root" "$job/setup"
 git -C "$job/setup" checkout --quiet --detach "$setup_commit"
 cd "$job/setup"
-python3 -m unittest discover -s tests
+# The warm phase only fills download caches. The actual build is the
+# release gate and runs the suite before it materializes or packages sources.
+if [[ $mode == build ]]; then
+    python3 -m unittest discover -s tests
+fi
 export BILIBI_BUILD_DIR=${BILIBI_BUILD_DIR:-$state/cache}
 export CARGO_TARGET_DIR=$BILIBI_BUILD_DIR/target
 export BILIBI_SOURCE_DIR=$job/sources
