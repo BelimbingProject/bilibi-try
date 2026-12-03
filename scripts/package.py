@@ -35,8 +35,9 @@ def public_server_installer(installer_script):
                           check=True, stdout=subprocess.PIPE).stdout
 
 
-def archive(path, files, epoch):
-    with path.open('wb') as sink, gzip.GzipFile(fileobj=sink, mode='wb', filename='', mtime=0, compresslevel=9) as zipped:
+def archive(path, files, epoch, *, compresslevel=9):
+    with path.open('wb') as sink, gzip.GzipFile(fileobj=sink, mode='wb', filename='', mtime=0,
+                                                   compresslevel=compresslevel) as zipped:
         with tarfile.open(fileobj=zipped, mode='w', format=tarfile.USTAR_FORMAT) as tar:
             for name, (contents, mode) in sorted(files.items()):
                 header = tarfile.TarInfo(name)
@@ -122,7 +123,9 @@ def main():
         raise ValueError('dist must be empty; move the previous release aside first')
     output.mkdir(exist_ok=True)
     app_asset = output / f'bilibi-{args.tag}-{recipe.TARGET}.tar.gz'
-    archive(app_asset, contents, epoch)
+    # Nightly build and repeat verification both compress this large executable.
+    # Level 6 saves CPU for trial updates; published setup and tools stay at 9.
+    archive(app_asset, contents, epoch, compresslevel=6 if args.tag.startswith('nightly-') else 9)
     if app_asset.stat().st_size > MAX_BUNDLE_BYTES:
         raise ValueError('Archive exceeds the Bilibi release download limit of 1 GiB')
     installer = output / f'bilibi-installer-{recipe.TARGET}'
