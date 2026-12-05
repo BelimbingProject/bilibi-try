@@ -46,3 +46,10 @@ The two companies are provisioned independently. If delivery fails for one compa
 - [Private sources](docs/guides/private-sources.md): give checks access to private repositories.
 - [Taking maker updates](docs/guides/maker-updates.md): merge maker improvements and update older workspaces.
 - [Application repositories](docs/guides/about.md): where changes belong and what the maker provides.
+
+## Rerunning failed PR jobs
+
+The author of an open pull request can comment `/rerun-failed RUN_ID`, replacing
+`RUN_ID` with the number in the failed workflow run's URL. The run must be a
+pull-request workflow for the PR's current head; GitHub limits reruns to 30 days.
+The command reruns the failed jobs and their dependent jobs.
