@@ -53,7 +53,8 @@ css="$(cd "$css_dir" && pwd -P)/app.css"
 export BILIBI_DEV_CSS="$css"
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets --target "$target" --locked -- -D warnings
-cargo build --workspace --release --target "$target" --locked
+# Only these two release binaries are packaged; Clippy above still checks the whole workspace.
+cargo build --release --target "$target" --locked -p bilibi-web -p bilibi-installer
 python3 "$root/scripts/recipe.py" verify
 app="$CARGO_TARGET_DIR/$target/release/bilibi-web"
 python3 "$root/scripts/recipe.py" status --binary "$app"
