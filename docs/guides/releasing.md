@@ -38,6 +38,8 @@ export BILIBI_CHECK_DATABASE_URL=postgresql://YOUR-USER@127.0.0.1:5432/EMPTY-DIS
 
 `BILIBI_SOURCE_DIR` overrides the source directory; `BILIBI_BUILD_DIR` still overrides outputs and caches. `CARGO_TARGET_DIR` overrides Cargo output. Use absolute paths outside editable sources for outputs. The builder maps all three consistently into its container. Record candidates always use their own directories and ignore these overrides. Builds use separate source checkouts and reuse your output and cache directories.
 
+Set `CARGO_BUILD_JOBS` to a positive integer in the environment that launches the build (for example, the nightly service environment on a dedicated builder). The Docker builder keeps its two-job default when the variable is unset or empty. Release checks log the effective setting.
+
 ## Release your setup
 
 **Build in development or GitHub Actions; servers install the finished release.** Before releasing, enable **release immutability** in your application repository's Settings. Protect `main` and the `setup-v*` tags so only release maintainers can change them, and allow GitHub Actions to run.

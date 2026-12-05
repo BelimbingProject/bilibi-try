@@ -41,6 +41,7 @@ export DATABASE_URL=$BILIBI_CHECK_DATABASE_URL
 }
 export CARGO_TARGET_DIR=${CARGO_TARGET_DIR:-${BILIBI_BUILD_DIR:-$root/build}/target}
 target=x86_64-unknown-linux-gnu
+printf "Cargo build jobs: %s\n" "${CARGO_BUILD_JOBS:-auto}"
 python3 "$root/scripts/recipe.py" restore
 cd "${BILIBI_SOURCE_DIR:-$root/sources}/platform"
 npm ci --prefix apps/base/ui/assets --no-audit --no-fund

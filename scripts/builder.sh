@@ -5,6 +5,10 @@ cd "$(dirname "$0")/.."
 image="bilibi-setup-builder:$(sha256sum builder.toml scripts/Builder.Dockerfile | sha256sum | cut -c1-16)"
 network=host
 extra=()
+if [[ -n ${CARGO_BUILD_JOBS:-} ]]; then
+  [[ $CARGO_BUILD_JOBS =~ ^[1-9][0-9]*$ ]] ||
+    { echo 'CARGO_BUILD_JOBS must be a positive integer' >&2; exit 2; }
+fi
 if [[ -n ${BILIBI_OFFLINE_NETWORK:-} ]]; then
   network=$BILIBI_OFFLINE_NETWORK
   [[ $(docker network inspect --format '{{.Internal}}' "$network") == true ]] ||
@@ -23,6 +27,10 @@ PY
 )
 docker build --build-arg "RUST_IMAGE=${config[0]}" --build-arg "NODE_IMAGE=${config[1]}" \
   --build-arg "DEBIAN_SNAPSHOT=${config[2]}" -f scripts/Builder.Dockerfile -t "$image" .
+fi
+# Do not replace the image default unless the caller supplied a value.
+if [[ -n ${CARGO_BUILD_JOBS:-} ]]; then
+  extra+=(-e "CARGO_BUILD_JOBS=$CARGO_BUILD_JOBS")
 fi
 readarray -t paths < <(python3 - <<'PY_PATHS'
 import os
