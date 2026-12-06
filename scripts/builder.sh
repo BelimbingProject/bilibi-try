@@ -45,6 +45,14 @@ sources=${paths[0]}
 outputs=${paths[1]}
 target=${paths[2]}
 mkdir -p "$sources" "$outputs/cargo/registry" "$outputs/cargo/git" "$target" "$outputs/npm-cache"
+if [[ -n ${BILIBI_HISTORY_RUN_ID:-} && -n ${BILIBI_OFFLINE_NETWORK:-} &&
+      ${1:-} == scripts/check.sh && -d ${BILIBI_TRIAL_RECORDER:-} && -d ${BILIBI_TRIAL_HISTORY_DIR:-} ]]; then
+  extra+=(--mount "type=bind,source=$BILIBI_TRIAL_RECORDER,target=/trial-recorder,readonly"
+          --mount "type=bind,source=$BILIBI_TRIAL_HISTORY_DIR,target=/trial-history"
+          -e BILIBI_TRIAL_RECORDER=/trial-recorder -e BILIBI_HISTORY_RUN_ID
+          -e BILIBI_BUILD_HISTORY=/trial-history/build-history.sqlite3
+          -e BILIBI_BUILD_REPORTS=/trial-history/build-reports)
+fi
 docker run --rm --pull never --network "$network" "${extra[@]}" --user "$(id -u):$(id -g)" \
   -v "$PWD:/workspace" \
   -v "$sources:/workspace/sources" \
