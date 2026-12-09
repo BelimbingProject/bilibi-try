@@ -62,6 +62,7 @@ setup_commit=$(git -C "$root" rev-parse HEAD)
 git clone --quiet --no-local --no-tags "$root" "$job/setup"
 git -C "$job/setup" checkout --quiet --detach "$setup_commit"
 cd "$job/setup"
+source scripts/trial/build-history.sh
 # The warm phase only fills download caches. The actual build is the
 # release gate and runs the suite before it materializes or packages sources.
 if [[ $mode == build ]]; then
@@ -74,7 +75,7 @@ export BILIBI_SOURCE_DIR=$job/sources
 exec 8>"$mirrors/.sync.lock"
 flock -s 8
 python3 scripts/nightly-sources.py
-python3 scripts/recipe.py materialize
+history_stage materialize "$PWD" python3 scripts/recipe.py materialize
 if [[ $mode == warm ]]; then
     flock -u 8
     docker pull "$pg_image"
@@ -102,17 +103,19 @@ scripts/builder.sh python3 scripts/recipe.py record-candidate
 python3 scripts/recipe.py verify-remote
 flock -u 8
 python3 scripts/recipe.py check-record
+history_metadata snapshot "$PWD"
+history_metadata outcome "$PWD" build running "$tag"
 git add -- setup.toml composition/manifest.txt composition/Cargo.lock
 git -c user.name='Bilibi Trial Operator' -c user.email='trial-operator@bilibi.invalid' \
     -c commit.gpgsign=false commit --allow-empty -m "Record sources for $tag"
 git -c tag.gpgSign=false tag "$tag"
 scripts/builder.sh scripts/check.sh
-scripts/builder.sh python3 scripts/package.py --tag "$tag" --repository "$repository"
-scripts/builder.sh python3 scripts/verify-package.py --tag "$tag" --repository "$repository"
+history_stage package "$PWD" scripts/builder.sh python3 scripts/package.py --tag "$tag" --repository "$repository"
+history_stage verify-package "$PWD" scripts/builder.sh python3 scripts/verify-package.py --tag "$tag" --repository "$repository"
 proof=$BILIBI_SOURCE_DIR/platform/scripts/lib/release-proof.py
 for asset in "bilibi-$tag-$target.tar.gz:setup:$target" "bilibi-server-tools.tar.gz:server-tools:server-tools"; do
     IFS=: read -r name kind arch <<< "$asset"
-    python3 "$proof" sign --artifact "dist/$name" --private-key "$key" \
+    history_stage sign "$PWD" python3 "$proof" sign --artifact "dist/$name" --private-key "$key" \
         --repository "$repository" --repository-id 1462459642 --workflow "$workflow" \
         --tag "$tag" --kind "$kind" --target "$arch" --output "dist/$name.proof.json"
 done

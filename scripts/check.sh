@@ -53,9 +53,12 @@ css="$(cd "$css_dir" && pwd -P)/app.css"
 ./scripts/build-assets.sh --check --output "$css"
 export BILIBI_DEV_CSS="$css"
 cargo fmt --all -- --check
-cargo clippy --workspace --all-targets --target "$target" --locked -- -D warnings
+source "$root/scripts/trial/build-history.sh"
+timing=()
+if [[ -n ${BILIBI_HISTORY_RUN_ID:-} ]]; then timing=(--timings); fi
+history_stage clippy "$root" cargo clippy --workspace --all-targets --target "$target" --locked "${timing[@]}" -- -D warnings
 # Only these two release binaries are packaged; Clippy above still checks the whole workspace.
-cargo build --release --target "$target" --locked -p bilibi-web -p bilibi-installer
+history_stage compile-release "$root" cargo build --release --target "$target" --locked "${timing[@]}" -p bilibi-web -p bilibi-installer
 python3 "$root/scripts/recipe.py" verify
 app="$CARGO_TARGET_DIR/$target/release/bilibi-web"
 python3 "$root/scripts/recipe.py" status --binary "$app"

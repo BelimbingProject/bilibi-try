@@ -27,11 +27,16 @@ flock -n 7 || { echo 'Another trial update is running'; exit 0; }
 mkdir -p "$mirrors"
 flock "$mirrors/.sync.lock" python3 "$root/scripts/trial/sync-mirrors.py" "$mirrors" ||
     echo 'Some mirrors did not refresh; checking against the last fetched commits' >&2
+source "$root/scripts/trial/build-history.sh"
+trap 'status=$?; history_finish "$status"' EXIT
+history_begin
 current=$(python3 "$root/scripts/trial/source-state.py" "$root" --mirrors "$mirrors")
 
 # installed: the tag on the trial site, then the sources it was built from.
 if [[ -f $state/installed && $(sed 1d "$state/installed") == "$current" ]]; then
     echo "No new commits since $(head -n1 "$state/installed"); nothing to do"
+    history_metadata outcome "$root" build skipped
+    history_metadata outcome "$root" deploy skipped
     exit 0
 fi
 newest() {
@@ -42,19 +47,26 @@ newest() {
 tag=$(newest)
 if [[ -z $tag || ! -f $state/ready/$tag/sources || $(cat "$state/ready/$tag/sources") != "$current" ]]; then
     echo 'New commits since the installed build; building a new nightly'
-    if ! "$root/scripts/trial/build-local-nightly.sh" warm || ! "$root/scripts/trial/build-local-nightly.sh" build; then
+    if ! history_stage warm "$root" "$root/scripts/trial/build-local-nightly.sh" warm ||
+       ! history_stage build "$root" "$root/scripts/trial/build-local-nightly.sh" build; then
+        history_metadata outcome "$root" build failed
         echo 'The nightly build failed; the trial keeps its installed build' >&2
         exit 1
     fi
     tag=$(newest)
+    history_metadata outcome "$root" build succeeded "$tag"
+else
+    history_metadata outcome "$root" build reused "$tag"
 fi
 
 echo "Installing $tag on the trial site"
-if ! "${deliver[@]}"; then
+if ! history_stage deploy "$root" "${deliver[@]}"; then
+    history_metadata outcome "$root" deploy failed "$tag"
     # bilibi-try-nightly.service raises its own alert; do not raise a second one.
     echo "Delivering $tag failed; see journalctl -u bilibi-try-nightly.service" >&2
     exit 0
 fi
 { printf '%s\n' "$tag"; cat "$state/ready/$tag/sources"; } >"$state/installed.new"
 mv -f "$state/installed.new" "$state/installed"
+history_metadata outcome "$root" deploy succeeded "$tag"
 echo "The trial site runs $tag"
