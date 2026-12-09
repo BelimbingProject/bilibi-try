@@ -42,7 +42,8 @@ class UpdateDriverTest(unittest.TestCase):
         self.root = Path(tempfile.mkdtemp(prefix='trial-update-'))
         scripts = self.root / 'setup/scripts/trial'
         scripts.mkdir(parents=True)
-        (scripts / 'update-local-nightly.sh').write_text((TRIAL / 'update-local-nightly.sh').read_text())
+        for name in ('update-local-nightly.sh', 'build-history.sh', 'app-maker-history.rev'):
+            (scripts / name).write_bytes((TRIAL / name).read_bytes())
         (scripts / 'sync-mirrors.py').write_text('raise SystemExit(0)\n')
         (scripts / 'source-state.py').write_text(
             'import os; print(open(os.environ["MOCK_SOURCES"]).read(), end="")\n')
@@ -63,7 +64,7 @@ class UpdateDriverTest(unittest.TestCase):
             ['bash', str(self.root / 'setup/scripts/trial/update-local-nightly.sh')], text=True, capture_output=True,
             env={**os.environ, 'BILIBI_TRIAL_MIRRORS': str(self.root / 'mirrors'),
                  'BILIBI_TRIAL_BUILD_STATE': str(self.state), 'MOCK_LOG': str(self.log),
-                 'MOCK_SOURCES': str(self.sources),
+                 'MOCK_SOURCES': str(self.sources), 'BILIBI_BUILD_HISTORY': 'off',
                  'BILIBI_TRIAL_DELIVER': str(self.root / 'setup/scripts/trial/deliver'), **env})
         return result, self.log.read_text().split()
 
